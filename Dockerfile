@@ -23,11 +23,10 @@ RUN npm install -g esa-cli@latest --registry https://registry.npmjs.org/
 RUN esa-cli --version
 
 # 【重要】修复权限问题
-# 确保全局 node_modules 目录对普通用户可读可执行
-# AIO Sandbox 中的普通用户通常是 'user' (UID 1000) 或 'vscode'
-# 我们递归修改 /usr/local/lib/node_modules 的权限
-RUN chmod -R 755 /usr/local/lib/node_modules && \
-    chown -R 1000:1000 /usr/local/lib/node_modules
+# 使用 npm root -g 获取实际全局 node_modules 路径（不同架构/镜像可能不同）
+# 仅当目录存在时修改权限，避免 arm64 等环境下路径不存在报错
+RUN NODE_MODULES="$(npm root -g)" && \
+    if [ -d "$NODE_MODULES" ]; then chmod -R 755 "$NODE_MODULES" && chown -R 1000:1000 "$NODE_MODULES"; fi
 
 # 【可选】清理 npm 缓存以减小镜像体积
 RUN npm cache clean --force
